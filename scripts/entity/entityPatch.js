@@ -21,7 +21,7 @@ export default class {
      * @param {"無"|"炎"|"水"|"土"|"雷"|"悪"|"光"|"風"} [options.element="無"] ダメージの属性
      */
     static damage(entity, damage, options = {}) {
-        const { reference, damagerId = "none", damageType = "none", element = "無" } = options;
+        const { reference, damagerId = "none", damageType = "physic", element = "無" } = options;
 
         let tag = `rpg:damaged_${damage}_${damagerId}@${damageType}&${element}`;
         if (reference) {
@@ -49,6 +49,7 @@ export default class {
             if ((scutil.get(entity, "rpg.hp") || 0) <= 0) {
                 entity.kill();
                 scutil.set(entity, "rpg.hp", scutil.get(entity, "rpg.maxhp_do") || 100);
+                scutil.set(entity, "rpg.mp", scutil.get(entity, "rpg.maxmp_do") || 100);
             }
         } else {
             entity.kill();

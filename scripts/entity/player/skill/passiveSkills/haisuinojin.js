@@ -10,7 +10,7 @@ export default {
             percent: {
                 str: 50,
                 agi: 50,
-                vit: 50,
+                def: 50,
                 int: 50,
                 luk: 50
             }

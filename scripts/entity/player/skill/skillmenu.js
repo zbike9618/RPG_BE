@@ -61,22 +61,38 @@ function showWeaponSkillEditor(player) {
     });
 }
 
+export function getSkillSlotDisplay(skillId) {
+    if (!skillId) return "§7未セット";
+    const sd = skillData[skillId];
+    if (!sd) return "§7未セット";
+    const chargeTag = sd.isCharge ? " §6[チャージ]" : " §9[通常]";
+    return `§f${sd.name}${chargeTag}`;
+}
+
 /**
  * 特定のアイテムスロットに対するスキル編集画面
  */
 function showItemSlotEditor(player, weaponData) {
     const { slot, item, name } = weaponData;
     const data = item.getDynamicProperty("rpg:skills");
-    let itemSet = [null, null];
+    let itemSet = [null, null, null];
     try {
-        itemSet = data ? JSON.parse(data) : [null, null];
-    } catch { itemSet = [null, null]; }
+        const parsed = data ? JSON.parse(data) : [null, null, null];
+        itemSet = [parsed[0] || null, parsed[1] || null, parsed[2] || null];
+    } catch { itemSet = [null, null, null]; }
 
     const form = new ActionFormData()
         .title(`§l§e${name} §rの設定`)
-        .body(`§2スロット 1: §f${skillData[itemSet[0]]?.name || "未セット"}\n§2スロット 2: §f${skillData[itemSet[1]]?.name || "未セット"}`)
-        .button("§9スロット 1 を編集")
-        .button("§9スロット 2 を編集")
+        .body(
+            `§l§9【 通常スキルスロット 】§r\n` +
+            `§2スロット 1: ${getSkillSlotDisplay(itemSet[0])} §7(Shift+右クリック)\n` +
+            `§2スロット 2: ${getSkillSlotDisplay(itemSet[1])} §7(Shift+左クリック)\n\n` +
+            `§l§6【 チャージスキルスロット 】§r\n` +
+            `§2チャージ枠: ${getSkillSlotDisplay(itemSet[2])} §7(スニークチャージ後クリック)`
+        )
+        .button("§9スロット 1 を編集 (通常)")
+        .button("§9スロット 2 を編集 (通常)")
+        .button("§6チャージ枠を編集 (チャージ)")
         .button("§cスキルを全て外す")
         .button("§2← 戻る");
 
@@ -84,13 +100,14 @@ function showItemSlotEditor(player, weaponData) {
         if (res.canceled) return;
         if (res.selection === 0) showSkillPickerForItem(player, weaponData, 0);
         if (res.selection === 1) showSkillPickerForItem(player, weaponData, 1);
-        if (res.selection === 2) {
-            item.setDynamicProperty("rpg:skills", JSON.stringify([null, null]));
+        if (res.selection === 2) showSkillPickerForItem(player, weaponData, 2);
+        if (res.selection === 3) {
+            item.setDynamicProperty("rpg:skills", JSON.stringify([null, null, null]));
             player.getComponent("minecraft:inventory").container.setItem(slot, item);
             player.sendMessage(`§a[Skill] ${name} の全スキルを解除しました。`);
             showItemSlotEditor(player, weaponData);
         }
-        if (res.selection === 3) showWeaponSkillEditor(player);
+        if (res.selection === 4) showWeaponSkillEditor(player);
     });
 }
 
@@ -99,15 +116,25 @@ function showItemSlotEditor(player, weaponData) {
  */
 function showSkillPickerForItem(player, weaponData, slotIndex) {
     const { slot, item, name } = weaponData;
+    const isChargeSlot = slotIndex === 2;
     const allSkills = skill.get(player);
-    const activeIds = Object.keys(allSkills).filter(id => skillData[id]?.type === 1);
+    
+    // スロットタイプに応じたスキルのフィルタリング
+    const activeIds = Object.keys(allSkills).filter(id => {
+        const sd = skillData[id];
+        if (!sd || sd.type !== 1) return false;
+        return isChargeSlot ? sd.isCharge === true : !sd.isCharge;
+    });
 
+    const slotTitle = isChargeSlot ? "チャージ枠" : `スロット ${slotIndex + 1}`;
     const form = new ActionFormData()
-        .title(`§l§9スロット ${slotIndex + 1} の選択`)
-        .body(`§e${name} §rにセットするスキルを選んでください`);
+        .title(`§l${isChargeSlot ? "§6" : "§9"}${slotTitle} の選択`)
+        .body(`§e${name} §rの${slotTitle}にセットするスキルを選んでください\n§7(${isChargeSlot ? "チャージスキルのみ表示中" : "通常スキルのみ表示中"})`);
 
     for (const id of activeIds) {
-        form.button(`§2${skillData[id].name}`);
+        const sd = skillData[id];
+        const chargeTag = sd?.isCharge ? " §6[チャージ]" : " §9[通常]";
+        form.button(`§2${sd.name}${chargeTag}\n§8${sd.description?.substring(0, 24) || ""}`);
     }
     form.button("§c解除する");
     form.button("§2← 戻る");
@@ -123,11 +150,12 @@ function showSkillPickerForItem(player, weaponData, slotIndex) {
         const currentItem = container.getItem(slot); // 最新の状態を取得
         if (!currentItem) return;
 
-        let itemSet = [null, null];
+        let itemSet = [null, null, null];
         try {
             const data = currentItem.getDynamicProperty("rpg:skills");
-            itemSet = data ? JSON.parse(data) : [null, null];
-        } catch { itemSet = [null, null]; }
+            const parsed = data ? JSON.parse(data) : [null, null, null];
+            itemSet = [parsed[0] || null, parsed[1] || null, parsed[2] || null];
+        } catch { itemSet = [null, null, null]; }
 
         if (res.selection === activeIds.length) {
             // 解除
@@ -151,13 +179,16 @@ function showSkillPickerForItem(player, weaponData, slotIndex) {
                     const readableTags = sData.weaponTags.map(tag => {
                         if (tag === "rpg.sword") return "刀剣";
                         if (tag === "rpg.spear") return "槍";
-                        if (tag === "rpg.axe") return "斧";
+                        if (tag === "rpg.axe") return "斧・鈍器";
                         if (tag === "rpg.dagger") return "ダガー";
+                        if (tag === "rpg.bow") return "弓";
                         return tag;
                     }).join("、");
                     player.sendMessage(`§c[Skill] このスキルは${readableTags}専用です。`);
                 } else {
                     itemSet[slotIndex] = selectedId;
+                    const slotName = slotIndex === 2 ? "チャージ枠" : `スロット ${slotIndex + 1}`;
+                    player.sendMessage(`§a[Skill] §2${sData.name} §aを${slotName}にセットしました。`);
                 }
             }
         }
@@ -229,7 +260,8 @@ function showSetMenu(player, type) {
         const sd = skillData[id];
         const isSet = setSkills.includes(id);
         const prefix = isSet ? "§a● " : "§c○ ";
-        form.button(`${prefix}§2${sd.name}\n§8${sd.description?.substring(0, 24) || ""}`);
+        const chargeTag = sd.isCharge ? " §6[チャージ]" : "";
+        form.button(`${prefix}§2${sd.name}${chargeTag}\n§8${sd.description?.substring(0, 24) || ""}`);
     }
     form.button("§2← 戻る");
 
@@ -249,28 +281,40 @@ function showSetMenu(player, type) {
             showSetMenu(player, type);
         } else {
             if (type === 1) {
-                // アクティブスキルの場合はスロット選択へ
-                const slots = skill.getItemSlots(player);
-                const slotMenu = new ActionFormData()
-                    .title("§l§9スロット選択")
-                    .body(`§2セットするスロットを選んでください\n\n§7スロット1: §f${skillData[slots[0]]?.name || "空き"}\n§7スロット2: §f${skillData[slots[1]]?.name || "空き"}`)
-                    .button("§9スロット 1")
-                    .button("§9スロット 2")
-                    .button("§2← 戻る");
-
-                slotMenu.show(player).then(slotRes => {
-                    if (slotRes.canceled || slotRes.selection === 2) {
-                        showSetMenu(player, type);
-                        return;
-                    }
-                    const result = skill.setSkill(player, selectedId, slotRes.selection);
+                const sData = skillData[selectedId];
+                if (sData.isCharge) {
+                    // チャージスキルの場合は自動でチャージ枠 (slotIndex 2) にセット
+                    const result = skill.setSkill(player, selectedId, 2);
                     if (result === true) {
-                        player.sendMessage(`§a[Skill] §2${skillData[selectedId].name} §aをスロット${slotRes.selection + 1}にセットしました。`);
+                        player.sendMessage(`§a[Skill] §2${sData.name} §6[チャージ] §aをチャージ枠にセットしました。`);
                     } else if (typeof result === "string") {
                         player.sendMessage(result);
                     }
                     showSetMenu(player, type);
-                });
+                } else {
+                    // 通常スキルの場合はスロット1 / 2を選択
+                    const slots = skill.getItemSlots(player);
+                    const slotMenu = new ActionFormData()
+                        .title("§l§9通常スロット選択")
+                        .body(`§2セットするスロットを選んでください\n\n§7スロット1: ${getSkillSlotDisplay(slots[0])}\n§7スロット2: ${getSkillSlotDisplay(slots[1])}`)
+                        .button("§9スロット 1")
+                        .button("§9スロット 2")
+                        .button("§2← 戻る");
+
+                    slotMenu.show(player).then(slotRes => {
+                        if (slotRes.canceled || slotRes.selection === 2) {
+                            showSetMenu(player, type);
+                            return;
+                        }
+                        const result = skill.setSkill(player, selectedId, slotRes.selection);
+                        if (result === true) {
+                            player.sendMessage(`§a[Skill] §2${sData.name} §9[通常] §aをスロット${slotRes.selection + 1}にセットしました。`);
+                        } else if (typeof result === "string") {
+                            player.sendMessage(result);
+                        }
+                        showSetMenu(player, type);
+                    });
+                }
             } else {
                 // パッシブスキル
                 const result = skill.setSkill(player, selectedId);
@@ -299,7 +343,8 @@ function showListMenu(player, type) {
     for (const id of typeIds) {
         const sd = skillData[id];
         const setTag = skill.isSet(player, id) ? " §a[SET]" : "";
-        form.button(`§2${sd.name}${setTag}\n§8${sd.description?.substring(0, 24) || ""}`);
+        const chargeTag = sd.isCharge ? " §6[チャージ]" : "";
+        form.button(`§2${sd.name}${setTag}${chargeTag}\n§8${sd.description?.substring(0, 24) || ""}`);
     }
     form.button("§2← 戻る");
 
@@ -323,6 +368,7 @@ function showSkillDetail(player, skillId, backCallback) {
     const varData = skill.get(player, skillId) || {};
     const stage = varData.stage !== undefined ? varData.stage : null;
     const isSet = skill.isSet(player, skillId);
+    const isCharge = sd.isCharge === true;
 
     let displayName = sd.name;
     let levelLine = "";
@@ -331,22 +377,40 @@ function showSkillDetail(player, skillId, backCallback) {
         const cur = sd.level[stage];
         const next = sd.level[stage + 1];
         if (cur?.name) displayName += ` ${cur.name}`;
-        levelLine = `\n§2レベル: §e${cur?.name ?? "-"} §2(${stage + 1} / ${sd.level.length})`;
-        if (next) levelLine += `\n§2次: §b${next.name ?? "?"}`;
-        else levelLine += "\n§6§lMAX LEVEL";
+        levelLine = `§2レベル: §e${cur?.name ?? "-"} §2(${stage + 1} / ${sd.level.length})\n`;
+        if (next) levelLine += `§2次: §b${next.name ?? "?"}\n`;
+        else levelLine += "§6§lMAX LEVEL\n";
     }
 
+    const readableTags = sd.weaponTags ? sd.weaponTags.map(tag => {
+        if (tag === "rpg.sword") return "刀剣";
+        if (tag === "rpg.spear") return "槍";
+        if (tag === "rpg.axe") return "斧・鈍器";
+        if (tag === "rpg.dagger") return "ダガー";
+        if (tag === "rpg.bow") return "弓";
+        return tag;
+    }).join("、") : "全武器";
+
+    const typeText = sd.type === 0 
+        ? "§aパッシブスキル §7(常時効果)" 
+        : (isCharge ? "§6チャージスキル §7(スニーク維持で発動)" : "§9通常スキル §7(Shift+クリックで発動)");
+
     const lines = [
-        `§2${sd.description ?? "説明なし"}`,
-        levelLine,
-        `\n§2状態: ${isSet ? "§a● セット中" : "§2○ 未セット"}`,
-        sd.getdescription ? `§2習得条件: §2${sd.getdescription}` : null
+        `§l§e【 基本情報 】§r`,
+        `§2タイプ: ${typeText}`,
+        `§2属性: §f${sd.element || "無"}`,
+        `§2装備制限: §f${readableTags}`,
+        levelLine ? levelLine.trim() : null,
+        `\n§l§e【 スキル詳細 】§r`,
+        `§f${sd.description ?? "説明なし"}`,
+        sd.getdescription ? `\n§l§e【 習得条件 】§r\n§a${sd.getdescription}` : null,
+        `\n§l§e【 装備状態 】§r\n${isSet ? "§a● セット中" : "§7○ 未セット"}`
     ].filter(l => l !== null).join("\n");
 
     new ActionFormData()
         .title(`§l§6${displayName}`)
         .body(lines)
-        .button("§2戻る")
+        .button("§2← 戻る")
         .show(player).then(() => { if (backCallback) backCallback(); });
 }
 

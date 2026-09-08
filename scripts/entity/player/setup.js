@@ -57,6 +57,7 @@ export function setup(player, { level, exp } = { level: 1, exp: 0 }) {
 }
 import Buff from "./buff";
 import Memory from "../memory";
+import { GeneralMenuFormData } from "../../customui/general-menu-ui";
 
 system.afterEvents.scriptEventReceive.subscribe((ev) => {
     if (ev.id === "rpg:setup") {
@@ -87,6 +88,22 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
         const player = ev.sourceEntity;
         if (player?.typeId === "minecraft:player") {
             showSkillMenu(player);
+        }
+    }
+    if (ev.id === "rpg:test") {
+        const player = ev.sourceEntity;
+        if (player?.typeId === "minecraft:player") {
+            const form = new GeneralMenuFormData();
+            form.setTitle("§l§6メニュー");
+            // 上の枠（スロット 0〜17）にカスタムボタンや装備アイコン等を配置
+            form.setUpperSlot(4, {
+                iconPath: "minecraft:nether_star",
+                name: "§e§lステータス画面",
+                lore: ["§7クリックしてステータスを確認"]
+            });
+            // プレイヤーのインベントリの全アイテムを下の枠（スロット 18〜53）に自動配置
+            form.setInventory(player);
+            form.show(player);
         }
     }
 });

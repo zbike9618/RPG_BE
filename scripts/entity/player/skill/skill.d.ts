@@ -91,6 +91,7 @@ export interface ActiveSkillDefinition {
     getdescription?: string;
     type?: number;
     element?: "無" | "炎" | "水" | "土" | "雷" | "悪" | "光" | "風";
+    isCharge?: boolean; // チャージスキルフラグ（trueの場合、一定時間のスニークチャージで発動）
     variable?: Record<string, any>;
     level?: SkillLevelDefinition[];
     sc: SkillScriptContext;

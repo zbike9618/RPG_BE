@@ -39,12 +39,12 @@ projectileHit.emit("unruinfire", async (projectile, ev) => {
     const dim = projectile.dimension;
     const pos = projectile.location;
     for (let i = 0; i < 50; i++) {
-        util.expandParticle(dim, pos, 20, 1, "minecraft:mobflame_single")
+        util.expandParticle(dim, pos, 10, 3, "minecraft:mobflame_single")
         util.getEntities(dim, pos, 4, null, {
             excludeIds: [owner?.id, projectile.id]
         }).forEach(entity => {
-            entityPatch.damage(entity, 0, { reference: "rpg.int_do * 0.3", damagerId: owner?.id, damageType: "magic", element: "炎" });
-            entityPatch.fire(entity, 1000, { damage: 10, damagerId: owner?.id });
+            entityPatch.damage(entity, 0, { reference: "rpg.int_do * 0.1", damagerId: owner?.id, damageType: "magic", element: "炎" });
+            entityPatch.fire(entity, 20, { damage: 5, damagerId: owner?.id });
         })
         dim.playSound("mob.blaze.shoot", pos, { volume: 10 })
         await system.waitTicks(1)

@@ -2,6 +2,7 @@ import * as server from "@minecraft/server";
 import util from "../../util";
 const { world, system } = server;
 import weapondata from "../../weapon/weapondata";
+import armordata from "../../weapon/armordata";
 import SkillSystem from "./skill/skillsystem";
 import StatusModifier from "./status_percent";
 import Buff from "./buff.js";
@@ -60,10 +61,29 @@ export function setStatus(entity) {
 
         // 2. 装備補正 (プレイヤーのみ)
         if (isPlayer) {
+            // 武器補正
             const container = entity.getComponent("minecraft:inventory")?.container;
             const heldItem = container?.getItem(entity.selectedSlotIndex);
             if (heldItem && weapondata[heldItem.typeId]) {
-                result += weapondata[heldItem.typeId].st[s] || 0;
+                result += weapondata[heldItem.typeId].st?.[s] || 0;
+            }
+
+            // 防具補正
+            const equippable = entity.getComponent("minecraft:equippable");
+            if (equippable) {
+                const armorSlots = [
+                    server.EquipmentSlot.Head,
+                    server.EquipmentSlot.Chest,
+                    server.EquipmentSlot.Legs,
+                    server.EquipmentSlot.Feet,
+                    server.EquipmentSlot.Offhand
+                ];
+                for (const slot of armorSlots) {
+                    const item = equippable.getEquipment(slot);
+                    if (item && armordata[item.typeId]) {
+                        result += armordata[item.typeId].st?.[s] || 0;
+                    }
+                }
             }
         }
 

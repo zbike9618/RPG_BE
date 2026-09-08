@@ -11,32 +11,51 @@ const { world, system } = server;
  */
 world.afterEvents.itemUse.subscribe((ev) => {
     const player = ev.source;
-    if (!player.isSneaking) return; // Shiftを押していない場合は通常使用
-
     const item = ev.itemStack;
     if (!isSkillTool(item)) return;
 
     system.run(() => {
-        // Shift + 右クリック：スロット1のスキルを実行
-        executeItemSkill(player, 0); // スロット1 (Index 0)
+        // 1. チャージ完了状態なら、右クリックでチャージスキルを発動！
+        const chargedSkillId = ActiveSkillSystem.getReadyChargedSkill(player);
+        if (chargedSkillId) {
+            ActiveSkillSystem.consumeChargedState(player);
+            const skillVar = skill.get(player, chargedSkillId);
+            ActiveSkillSystem.execute(player, chargedSkillId, skillVar);
+            return;
+        }
+
+        // 2. Shift + 右クリック：スロット1（通常スキル1）を実行
+        if (player.isSneaking) {
+            executeItemSkill(player, 0); // スロット1 (Index 0)
+        }
     });
 });
 
 /**
  * 左クリック（攻撃）時の処理
- * 攻撃開始イベントを使用してShift+左クリックを検知
+ * 攻撃開始イベントを使用してShift+左クリック / チャージ発動を検知
  */
 world.afterEvents.playerSwingStart.subscribe((ev) => {
     const player = ev.player;
-    if (!player.isSneaking) return;
     if (ev.swingSource != server.EntitySwingSource.Attack) return;
-    
+
     const item = ev.heldItemStack;
     if (!item || !isSkillTool(item)) return;
 
     system.run(() => {
-        // Shift + 左クリック：スロット2のスキルを実行
-        executeItemSkill(player, 1); // スロット2 (Index 1)
+        // 1. チャージ完了状態なら、左クリックでチャージスキルを発動！
+        const chargedSkillId = ActiveSkillSystem.getReadyChargedSkill(player);
+        if (chargedSkillId) {
+            ActiveSkillSystem.consumeChargedState(player);
+            const skillVar = skill.get(player, chargedSkillId);
+            ActiveSkillSystem.execute(player, chargedSkillId, skillVar);
+            return;
+        }
+
+        // 2. Shift + 左クリック：スロット2（通常スキル2）を実行
+        if (player.isSneaking) {
+            executeItemSkill(player, 1); // スロット2 (Index 1)
+        }
     });
 });
 
@@ -67,6 +86,6 @@ function isSkillTool(item) {
     }
     // weapondataに登録されている武器かチェック
     if (weapondata[item.typeId]) return true;
-    
+
     return false;
 }

@@ -24,4 +24,11 @@ export default {
             agi: 2
         }
     },
+    "rpg:wooden_bow": {
+        cl: 10,
+        st: {
+            str: 4,
+            agi: 4
+        }
+    }
 }

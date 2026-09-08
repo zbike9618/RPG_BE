@@ -1,0 +1,45 @@
+{
+  "format_version": "1.20.50",
+  "minecraft:item": {
+    "description": {
+      "identifier": "rpg:wooden_bow"
+    },
+    "components": {
+      "minecraft:frame_count": 3,
+      "minecraft:use_animation": "bow",
+      "minecraft:icon": "wooden_bow",
+      "minecraft:durability": {
+        "max_durability": 600
+      },
+      "minecraft:shooter": {
+        "max_draw_duration": 1.0,
+        "charge_on_draw": true,
+        "scale_power_by_draw_duration": true,
+        "ammunition": [
+          {
+            "item": "minecraft:arrow",
+            "use_offhand": true,
+            "search_inventory": true,
+            "use_in_creative": true
+          }
+        ]
+      },
+      "minecraft:stacked_by_data": false,
+      "minecraft:max_stack_size": 1,
+      "minecraft:use_duration": 72000,
+      "minecraft:use_modifiers": {
+        "use_duration": 20,
+        "movement_modifier": 0.35
+      },
+      "minecraft:hand_equipped": true,
+      "minecraft:tags": {
+        "tags": [
+          "minecraft:is_bow",
+          "rpg.bow",
+          "rpg.weapon",
+          "weapon"
+        ]
+      }
+    }
+  }
+}

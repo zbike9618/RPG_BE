@@ -1,9 +1,9 @@
 export default {
     "minecraft:zombie": {
         "name": "ゾンビ",
-        "maxhp": 30,
-        "str": 5,
-        "def": 1,
+        "maxhp": 200,
+        "str": 50,
+        "def": 5,
         "int": 1,
         "agi": 1,
         "res": 1,

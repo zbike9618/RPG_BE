@@ -4,6 +4,7 @@ import { getRequiredExp } from "./levelUp";
 import skill from "./skill/skill";
 import skillData from "./skill/skillData";
 import Memory from "../memory";
+import { applyHPbar } from "../mob/hpbar";
 
 const { world, system } = server;
 
@@ -21,6 +22,9 @@ system.runInterval(() => {
         const lvD = `§fLv.§f${lv} (§a${exp}§7/${nxt_exp})§f`
         const moneyD = `§f${money}§eG`
 
+        // プレイヤーの頭上nameTagにHPバーを表示
+        applyHPbar(player);
+
         // クールタイム情報の取得 (装備しているスロットのスキルを表示)
         const slots = skill.getItemSlots(player);
         const cdInfos = [];
@@ -32,11 +36,12 @@ system.runInterval(() => {
             const memoryId = `cool_${sId}`;
             const endTime = Memory.get(player, memoryId) || 0;
             const currentTime = system.currentTick;
+            const chargeTag = sData.isCharge ? "§6[C]" : "";
             if (endTime > currentTime) {
                 const remaining = Math.ceil((endTime - currentTime) / 20);
-                cdInfos.push(`§c${sData.name}: ${remaining}s`);
+                cdInfos.push(`§c${sData.name}${chargeTag}: ${remaining}s`);
             } else {
-                cdInfos.push(`§a${sData.name}: OK`);
+                cdInfos.push(`§a${sData.name}${chargeTag}: OK`);
             }
         }
         const cdText = cdInfos.length > 0 ? `\n§l§7[ ${cdInfos.join(" §7| ")} §7]` : "";

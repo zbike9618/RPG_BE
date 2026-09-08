@@ -22,6 +22,33 @@
                         "items": [
                             "rpg:wooden_spear"
                         ]
+                    },
+                    {
+                        "group_identifier": {
+                            "icon": "rpg:wooden_axe",
+                            "name": "rpg:itemGroup.name.axe"
+                        },
+                        "items": [
+                            "rpg:wooden_axe"
+                        ]
+                    },
+                    {
+                        "group_identifier": {
+                            "icon": "rpg:wooden_dagger",
+                            "name": "rpg:itemGroup.name.dagger"
+                        },
+                        "items": [
+                            "rpg:wooden_dagger"
+                        ]
+                    },
+                    {
+                        "group_identifier": {
+                            "icon": "rpg:wooden_bow",
+                            "name": "rpg:itemGroup.name.bow"
+                        },
+                        "items": [
+                            "rpg:wooden_bow"
+                        ]
                     }
                 ]
             }

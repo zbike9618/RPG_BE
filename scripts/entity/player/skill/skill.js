@@ -70,9 +70,10 @@ export default class {
         if (item) {
             const data = item.getDynamicProperty("rpg:skills");
             try {
-                // 固定長 [slot0, slot1] で取得。null の場合は未セット
-                itemSet = data ? JSON.parse(data) : [null, null];
-            } catch { itemSet = [null, null]; }
+                // 固定長 [slot0, slot1, chargeSlot] で取得。null の場合は未セット
+                const parsed = data ? JSON.parse(data) : [null, null, null];
+                itemSet = [parsed[0] || null, parsed[1] || null, parsed[2] || null];
+            } catch { itemSet = [null, null, null]; }
         }
 
         const filteredItemSet = itemSet.filter(s => s !== null);
@@ -98,25 +99,38 @@ export default class {
             setSkills.push(skillId);
             dp.set("set_skills", setSkills);
         } else {
-            // アクティブ：アイテムスロット
+            // アクティブ：アイテムスロット [slot0, slot1, slot2(チャージ)]
             const container = player.getComponent("minecraft:inventory")?.container;
             const item = container?.getItem(player.selectedSlotIndex);
             if (!item) return "§c[Skill] アイテムを持っていないとセットできません。";
 
             const data = item.getDynamicProperty("rpg:skills");
-            let itemSet = [null, null];
+            let itemSet = [null, null, null];
             try {
-                itemSet = data ? JSON.parse(data) : [null, null];
-            } catch { itemSet = [null, null]; }
+                const parsed = data ? JSON.parse(data) : [null, null, null];
+                itemSet = [parsed[0] || null, parsed[1] || null, parsed[2] || null];
+            } catch { itemSet = [null, null, null]; }
 
             // スロット指定がない場合は空きを埋める
             if (slotIndex === null) {
-                if (itemSet[0] === null) slotIndex = 0;
-                else if (itemSet[1] === null) slotIndex = 1;
-                else return "§c[Skill] スロットがいっぱいです。上書きするにはスロットを選択してください。";
+                if (sData.isCharge) {
+                    slotIndex = 2; // チャージ枠
+                } else {
+                    if (itemSet[0] === null) slotIndex = 0;
+                    else if (itemSet[1] === null) slotIndex = 1;
+                    else return "§c[Skill] 通常スロットがいっぱいです。上書きするにはスロットを選択してください。";
+                }
             }
 
-            // 同一スキルの重複チェック (他方のスロットにある場合)
+            // チャージ枠と通常枠の整合性チェック
+            if (slotIndex === 2 && !sData.isCharge) {
+                return "§c[Skill] チャージ枠にはチャージスキルのみセットできます。";
+            }
+            if ((slotIndex === 0 || slotIndex === 1) && sData.isCharge) {
+                return "§c[Skill] 通常スロットには通常スキルのみセットできます。チャージ枠を選択してください。";
+            }
+
+            // 同一スキルの重複チェック (他のスロットにある場合)
             if (itemSet.includes(skillId) && itemSet.indexOf(skillId) !== slotIndex) {
                 return "§c[Skill] 既に別のスロットにセットされています。";
             }
@@ -183,11 +197,12 @@ export default class {
      */
     static getItemSlots(player) {
         const item = player.getComponent("minecraft:inventory")?.container.getItem(player.selectedSlotIndex);
-        if (!item) return [null, null];
+        if (!item) return [null, null, null];
         try {
             const data = item.getDynamicProperty("rpg:skills");
-            return data ? JSON.parse(data) : [null, null];
-        } catch { return [null, null]; }
+            const parsed = data ? JSON.parse(data) : [null, null, null];
+            return [parsed[0] || null, parsed[1] || null, parsed[2] || null];
+        } catch { return [null, null, null]; }
     }
 
     /**

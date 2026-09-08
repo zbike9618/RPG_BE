@@ -102,6 +102,20 @@ export default class {
             console.warn(`knockbackFromPoint error: ${e}`);
         }
     }
+    /**
+* アイテムの名前をLangに変換
+* @param {string} typeId 
+* @returns {string}
+*/
+    static langChangeItemName(typeId) {
+        if (!typeId) return "Unknown";
+        try {
+            const item = new ItemStack(typeId)
+            return item.localizationKey;
+        } catch (e) {
+            return typeId.toString();
+        }
+    }
 
     /**
      * 指定した座標、または2点間を包む範囲内にいるエンティティを取得する
@@ -114,8 +128,11 @@ export default class {
      * @param {string[]} [options.excludeIds] 除外するエンティティID
      */
     static getEntities(dimension, pos, range, posB = null, options = {}) {
-        const { excludeTypes = [], excludeIds = [] } = options;
-
+        let { excludeTypes, excludeIds = [] } = options;
+        // If excludeTypes is not provided, fall back to the default list. An explicit empty array should keep no exclusions.
+        if (excludeTypes === undefined) {
+            excludeTypes = excludetypes;
+        }
         const broad = dimension.getEntities({
             location: pos,
             maxDistance: posB ? Math.hypot(pos.x - posB.x, pos.y - posB.y, pos.z - posB.z) + range + 5 : range + 5
@@ -132,7 +149,6 @@ export default class {
             y: Math.abs(pos.y - posB.y) / 2 + range,
             z: Math.abs(pos.z - posB.z) / 2 + range
         } : { x: range, y: range, z: range };
-
         return broad.filter(entity => {
             if (!entity.isValid) return false;
             if (excludeIds.includes(entity.id)) return false;
@@ -198,3 +214,4 @@ export default class {
     };
 
 }
+const excludetypes = ["rpg:reward", "rpg:damage_indicator", "minecraft:item", "minecraft:armor_stand", "minecraft:area_effect_cloud", "minecraft:xp_orb", "minecraft:fishing_hook"];

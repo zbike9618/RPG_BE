@@ -104,7 +104,7 @@ function getEntityResistances(entity) {
                 // tagData は damagerId または damagerId#formula の形式
                 const tagData = split.slice(2).join("_");
 
-                let damageType = "none";
+                let damageType = "physic";
                 let element = "無";
                 let refEntity = null;
                 let formula = null;
@@ -253,9 +253,7 @@ function getEntityResistances(entity) {
                 // HPバーの表示タイマーをセット（100チック = 5秒）
                 Memory.set(entity, "hpbar_timer", 100);
 
-                if (entity.typeId !== "minecraft:player") {
-                    applyHPbar(entity);
-                }
+                applyHPbar(entity);
                 damageIndicator(entity, damage);
 
                 // タグを削除

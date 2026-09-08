@@ -51,6 +51,11 @@
 				"time_down_event": {
 					"event": "rpg:instant_despawn"
 				}
+			},
+			"minecraft:mob_effect_immunity": {
+				"mob_effects": [
+					"levitation"
+				]
 			}
 		},
 		"events": {

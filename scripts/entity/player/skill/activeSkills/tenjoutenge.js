@@ -9,10 +9,10 @@ export default {
     description: "発動すると30秒間、周囲の自分より劣る者の戦闘能力を半減させる。",
     getdescription: "STRとVITを100以上にする",
     sc: {
-        getconditions: "#status.str >= 100 && #status.vit >= 100"
+        getconditions: "#status.str >= 100 && #status.def >= 100"
     },
     execute(player, skillVar, { checkCost }) {
-        if (!checkCost(30, 600)) return;
+        if (!checkCost(50, 600)) return;
 
         player.sendMessage("§c天上天下唯我独尊...");
         player.dimension.spawnParticle("rpg:impact", player.location);
@@ -27,7 +27,7 @@ export default {
                 excludeIds: [p.id]
             });
 
-            const stats = ["str", "def", "vit", "int", "luk", "agi"];
+            const stats = ["maxhp", "str", "def", "int", "luk", "agi"];
 
             // 自分のステータスを取得
             const myStats = {};
@@ -51,29 +51,44 @@ export default {
                 // 相手がステータス持ちの場合のみ比較
                 if (!hasAnyStat) return;
 
-                // 自分が勝っているステータスの数をカウント
+                // 自分が勝っている/負けているステータスの数をカウント
                 let winCount = 0;
+                let loseCount = 0;
                 for (const s of stats) {
                     if (myStats[s] > targetStats[s]) {
                         winCount++;
-                        if (winCount >= 2) break;
+                    } else if (myStats[s] < targetStats[s]) {
+                        loseCount++;
                     }
                 }
 
-                // 2個以上勝っている場合、対象の全ステータスを半分にするデバフを適用
-                if (winCount >= 2) {
+                // 3個以上勝っている場合、対象の全ステータスを半分にするデバフを適用
+                if (winCount >= 3) {
                     for (const s of stats) {
                         Buff.add(entity, "tenjoutenge_debuff_" + s, s, -50, "percent", 2);
                     }
 
-                    // 演出：足元に黒い煙パーティクル
+                    // 演出：対象の足元に黒い煙パーティクル
                     dim.spawnParticle("minecraft:squid_ink_bubble", {
                         x: entity.location.x,
                         y: entity.location.y + 0.5,
                         z: entity.location.z
                     });
                 }
+                // 3個以上負けている場合、自分の全ステータスを半分にするデバフを適用
+                else if (loseCount >= 3) {
+                    for (const s of stats) {
+                        Buff.add(p, "tenjoutenge_debuff_self_" + s, s, -50, "percent", 2);
+                    }
+
+                    // 演出：自分の足元に黒い煙パーティクル
+                    dim.spawnParticle("minecraft:squid_ink_bubble", {
+                        x: p.location.x,
+                        y: p.location.y + 0.5,
+                        z: p.location.z
+                    });
+                }
             });
-        }, 20, 200);
+        }, 20, 400);
     }
 }
