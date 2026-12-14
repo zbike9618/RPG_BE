@@ -10,6 +10,7 @@ import "./entity/mob/damageIndicator";
 import "./entity/mob/mobspawn";
 import "./entity/damaged";
 import "./entity/mob/mobactions";
+import "./entity/mob/boss/fugeki";
 import "./entity/player/levelUp";
 import "./entity/player/ui";
 import "./entity/player/skill/skillListener";

@@ -53,7 +53,7 @@ system.runInterval(() => {
             // tagは rpg:damaged_"ダメージ"_"参照するEntityID#参照するステータス"  3番目はなくてもよい
             if (tag.startsWith("rpg:damaged_")) {
                 // 無敵時間中の場合はダメージを無効化してタグのみ削除
-                if (invincibility > 0) {
+                if (invincibility > 0 || entity.hasTag("rpg.invulnerable")) {
                     entity.removeTag(tag);
                     continue;
                 }

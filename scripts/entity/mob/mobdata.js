@@ -1,4 +1,20 @@
 export default {
+    // 裏ボス: 巫覡（四神・黄龍を憑依させて戦う）
+    "rpg:fugeki": {
+        "name": "巫覡",
+        "maxhp": 5000,
+        "str": 80,
+        "def": 30,
+        "int": 80,
+        "agi": 20,
+        "res": 30,
+        "exp": 5000,
+        "money": 10000,
+        "element": "無",
+        "physical_resistance": 0.8,
+        "magic_resistance": 0.8,
+        "perLevel": {}
+    },
     "minecraft:zombie": {
         "name": "ゾンビ",
         "maxhp": 200,
