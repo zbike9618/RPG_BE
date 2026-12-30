@@ -14,3 +14,4 @@ import "./entity/mob/boss/fugeki";
 import "./entity/player/levelUp";
 import "./entity/player/ui";
 import "./entity/player/skill/skillListener";
+import "./uig/index";

@@ -3,13 +3,18 @@ import { ActionFormData } from "@minecraft/server-ui";
 import util from "../../util";
 import jobdata from "./job/jobdata";
 import { getRequiredExp } from "./levelUp";
+import { openMasterStatus } from "../../uig/master";
 
 /**
  * プレイヤーの現在のステータスをUI（またはチャット）で表示する関数
  * @param {import("@minecraft/server").Player} player 
- * @param {"ui"|"chat"} displayType 表示方法を選べます ("ui" か "chat")
+ * @param {"ui"|"plain"|"chat"} displayType 表示方法を選べます ("ui": 3DカスタムUI, "plain": 標準フォーム, "chat": チャット)
  */
 export function showStatus(player, displayType = "ui") {
+    if (displayType === "ui") {
+        openMasterStatus(player);
+        return;
+    }
     const scutil = util.score;
     const lv = scutil.get(player, "rpg.level") || 1;
     const exp = scutil.get(player, "rpg.exp") || 0;

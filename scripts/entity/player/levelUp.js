@@ -3,6 +3,7 @@ import util from "../../util";
 import { showStatus } from "./showStatus";
 import jobdata from "./job/jobdata";
 import { setStatus } from "./status_set";
+import { showTitle } from "../../uig/hud";
 
 const { world, system } = server;
 
@@ -90,7 +91,7 @@ system.runInterval(() => {
             // すべてのセーブスコアを加算し終えたら一括で _do に反映
             setStatus(player);
             // 豪華なレベルアップ演出
-            player.onScreenDisplay.setTitle("§eLEVEL UP!", {
+            showTitle(player, "§eLEVEL UP!", {
                 subtitle: `§fLv ${oldLv} => §aLv ${lv}`,
                 fadeInDuration: 10,
                 stayDuration: 60,
@@ -110,6 +111,7 @@ system.runInterval(() => {
                 z: player.location.z
             }, 30, 3, "minecraft:totem_particle");
             scutil.set(player, "rpg.hp", scutil.get(player, "rpg.maxhp_do"));
+            scutil.set(player, "rpg.mp", scutil.get(player, "rpg.maxmp_do"));
         }
     }
 }, 10);
